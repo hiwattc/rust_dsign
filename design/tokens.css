@@ -1,0 +1,53 @@
+/* dsign design tokens — light theme. New colours / sizes go here first. */
+:root {
+  /* surfaces */
+  --ds-bg-app: #EEF1F5;          /* page viewer background */
+  --ds-bg-panel: #FFFFFF;        /* toolbar, sidebar, dialogs */
+  --ds-bg-subtle: #F6F8FA;       /* section headers, inputs */
+  --ds-bg-hover: #EDF2F8;
+  --ds-bg-selected: #E3EDFC;
+  --ds-overlay: rgba(15, 23, 32, 0.45);
+
+  /* borders */
+  --ds-border: #DDE3EA;
+  --ds-border-strong: #C4CDD8;
+
+  /* text (WCAG AA on the backgrounds above) */
+  --ds-text: #1B2430;
+  --ds-text-muted: #56626F;
+  --ds-text-subtle: #6B7785;
+  --ds-text-inverse: #FFFFFF;
+
+  /* accent */
+  --ds-accent: #2563EB;
+  --ds-accent-hover: #1D4FD0;
+  --ds-accent-bg: rgba(37, 99, 235, 0.10);
+  --ds-danger: #C2312A;
+  --ds-danger-bg: rgba(194, 49, 42, 0.08);
+  --ds-success: #16794A;
+  --ds-warning-bg: #FFF6DB;
+  --ds-warning-border: #F0D78A;
+
+  /* ink colours offered for text / check marks */
+  --ds-ink-black: #111111;
+  --ds-ink-blue: #1A3FB5;
+  --ds-ink-red: #C0161B;
+
+  /* type */
+  --ds-font-ui: 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif;
+  --ds-fs-ui: 13px;
+  --ds-fs-small: 12px;
+  --ds-fs-caption: 11px;
+  --ds-fs-title: 15px;
+
+  /* sizes */
+  --ds-toolbar-h: 48px;
+  --ds-statusbar-h: 28px;
+  --ds-sidebar-w: 272px;
+  --ds-control-h: 32px;
+  --ds-radius: 6px;
+  --ds-radius-lg: 10px;
+  --ds-page-gap: 20px;
+  --ds-shadow-page: 0 1px 3px rgba(16, 24, 40, 0.12), 0 1px 2px rgba(16, 24, 40, 0.06);
+  --ds-shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.18);
+}

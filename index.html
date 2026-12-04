@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>dsign - 문서 서명</title>
+    <script type="module" src="/src/main.ts" defer></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="toolbar">
+        <span class="brand">dsign</span>
+        <button type="button" class="btn" id="btn-open" title="파일 열기 (Ctrl+O)"></button>
+        <button type="button" class="btn" id="btn-edit" title="원본을 Word·Excel 등에서 열어 내용을 고칩니다" disabled></button>
+        <button type="button" class="btn" id="btn-reload" title="원본에서 고친 내용을 다시 불러옵니다 (서명 위치는 유지)" disabled></button>
+        <div class="docname" id="docname"></div>
+        <div class="spacer"></div>
+        <button type="button" class="btn" id="btn-presets" aria-haspopup="menu" title="서명 위치 저장·적용" disabled></button>
+        <button type="button" class="btn ghost" id="btn-settings" title="설정"></button>
+        <button type="button" class="btn primary" id="btn-export" title="PDF로 저장 (Ctrl+S)" disabled></button>
+      </header>
+      <div class="body">
+        <aside class="sidebar" id="sidebar"></aside>
+        <main class="main">
+          <div class="banner" id="banner" hidden></div>
+          <section class="viewer" id="viewer">
+            <div class="pages" id="pages"></div>
+            <div class="empty" id="empty"></div>
+          </section>
+          <footer class="status">
+            <span id="st-page"></span>
+            <span class="st-engine" id="st-engine"></span>
+            <span class="spacer"></span>
+            <button type="button" class="zbtn" id="z-out" title="축소 (Ctrl -)">−</button>
+            <button type="button" class="zval" id="z-val" title="폭 맞춤 (Ctrl 0)">100%</button>
+            <button type="button" class="zbtn" id="z-in" title="확대 (Ctrl +)">+</button>
+          </footer>
+        </main>
+      </div>
+      <div class="dropzone" id="dropzone" hidden><div>여기에 놓으면 문서를 엽니다</div></div>
+      <div class="busy" id="busy" hidden><div class="busy-box"><div class="spinner"></div><div id="busy-msg"></div></div></div>
+      <div class="toasts" id="toasts"></div>
+    </div>
+  </body>
+</html>
