@@ -190,7 +190,7 @@ function dragToPlace(el: HTMLElement, spec: NewOverlay, ghostSrc?: string): void
     const move = (ev: PointerEvent) => {
       if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
       if (!ghost) {
-        ghost = h("div", { class: "ghost" });
+        ghost = h("div", { class: "drag-ghost" });
         if (ghostSrc) {
           const sig = state.signatures.find((s) => s.id === spec.sigId);
           const w = state.settings.sigWidth * getZoom();
