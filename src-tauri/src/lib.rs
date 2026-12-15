@@ -9,6 +9,8 @@
 mod commands;
 pub mod convert;
 pub mod error;
+#[cfg(windows)]
+mod office_win;
 pub mod signatures;
 pub mod stamp;
 

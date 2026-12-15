@@ -23,7 +23,7 @@
 ## 변환 프로그램
 | 문서 / OS | 순서(자동) | 비고 |
 |---|---|---|
-| Windows | MS Office → LibreOffice | Office를 창 없이 실행해 `ExportAsFixedFormat`. 이미 열어 둔 Office 창은 건드리지 않음 |
+| Windows | MS Office → LibreOffice | 앱이 Office를 COM으로 직접 호출(PowerShell 불필요, 보안 정책에 막히지 않음)해 `ExportAsFixedFormat`. 이미 열어 둔 Office 창은 건드리지 않음 |
 | macOS | LibreOffice → MS Office | Office for Mac은 처음에 파일 접근 허용 창이 뜰 수 있음 |
 | HTML (`.html` `.htm` `.mht`) | Edge/Chrome → (위 순서) | 브라우저를 창 없이 실행해 A4로 인쇄. 같은 폴더의 이미지·CSS도 반영 |
 

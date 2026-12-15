@@ -1,7 +1,7 @@
 //! Word / Excel / PowerPoint -> PDF through an installed office suite.
 //!
-//! - MS Office: Windows COM automation through PowerShell (`ExportAsFixedFormat`),
-//!   macOS AppleScript. Layout is the same as what the user sees in Office.
+//! - MS Office: Windows COM automation called directly from Rust (`office_win.rs`, no
+//!   PowerShell), macOS AppleScript. Layout is the same as what the user sees in Office.
 //! - LibreOffice: `soffice --headless --convert-to pdf` (Windows / macOS / Linux).
 //!
 //! The input is copied into a private work folder first, so the original file is never
@@ -442,74 +442,19 @@ fn browser(input: &Path, output: &Path, work: &Path) -> AppResult<String> {
 
 #[cfg(windows)]
 fn office(kind: DocKind, input: &Path, output: &Path) -> AppResult<()> {
-    use base64::Engine as _;
-    // Paths travel in environment variables: no quoting / encoding issues.
-    // An Office instance the user already has open is never closed: Quit only when we
-    // were the ones who started it (no documents were open before).
-    let body = match kind {
-        DocKind::Word | DocKind::Html => r#"
-$app = New-Object -ComObject Word.Application
-$own = ($app.Documents.Count -eq 0)
-try {
-  $app.DisplayAlerts = 0
-  try { $app.AutomationSecurity = 3 } catch {}
-  $doc = $app.Documents.Open($in, $false, $true, $false, 'dsign-no-password')
-  try { $doc.ExportAsFixedFormat($out, 17) } finally { $doc.Close(0) }
-} finally {
-  if ($own -and $app.Documents.Count -eq 0) { $app.Quit(0) }
-  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($app)
-}"#,
-        DocKind::Excel => r#"
-$app = New-Object -ComObject Excel.Application
-$own = ($app.Workbooks.Count -eq 0)
-try {
-  $app.DisplayAlerts = $false
-  $app.AskToUpdateLinks = $false
-  try { $app.AutomationSecurity = 3 } catch {}
-  $wb = $app.Workbooks.Open($in, 0, $true, [Type]::Missing, 'dsign-no-password')
-  try { $wb.ExportAsFixedFormat(0, $out) } finally { $wb.Close($false) }
-} finally {
-  if ($own -and $app.Workbooks.Count -eq 0) { $app.Quit() }
-  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($app)
-}"#,
-        DocKind::PowerPoint => r#"
-$app = New-Object -ComObject PowerPoint.Application
-$own = ($app.Presentations.Count -eq 0)
-try {
-  try { $app.AutomationSecurity = 3 } catch {}
-  $p = $app.Presentations.Open($in, -1, 0, 0)
-  try { $p.SaveAs($out, 32) } finally { $p.Close() }
-} finally {
-  if ($own -and $app.Presentations.Count -eq 0) { $app.Quit() }
-  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($app)
-}"#,
+    use crate::office_win::{App, export_pdf};
+    let app = match kind {
+        DocKind::Word | DocKind::Html => App::Word,
+        DocKind::Excel => App::Excel,
+        DocKind::PowerPoint => App::PowerPoint,
         DocKind::Pdf => return Ok(()),
     };
-    let script = format!(
-        "$ErrorActionPreference = 'Stop'\n[Console]::OutputEncoding = [Text.Encoding]::UTF8\n\
-         $in = $env:DSIGN_IN; $out = $env:DSIGN_OUT\n\
-         try {{ {body} }} catch {{ Write-Output ('DSIGN_ERR:' + $_.Exception.HResult + ':' + $_.Exception.Message); exit 2 }}"
-    );
-    let utf16: Vec<u8> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
-    let encoded = base64::engine::general_purpose::STANDARD.encode(utf16);
-    let mut cmd = Command::new("powershell.exe");
-    cmd.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", &encoded])
-        .env("DSIGN_IN", input)
-        .env("DSIGN_OUT", output);
-    let app = kind.office_app();
-    let r = run(cmd, "PowerShell")?;
-    if r.success && output.is_file() {
+    export_pdf(app, input, output, TIMEOUT)?;
+    if output.is_file() {
         return Ok(());
     }
-    let text = format!("{} {}", r.stdout, r.stderr);
-    // REGDB_E_CLASSNOTREG: Office (that app) is not installed.
-    if text.contains("80040154") || text.contains("-2147221164") {
-        return Err(AppError::new(format!("MS {app} 프로그램이 설치되어 있지 않습니다."), format!("not installed: {app}")));
-    }
-    if text.contains("password") || text.contains("암호") {
-        return Err(AppError::new("암호가 걸린 문서입니다. 암호를 풀고 저장한 뒤 다시 여세요.", text));
-    }
-    Err(AppError::new(format!("MS {app}로 PDF 변환에 실패했습니다."), text))
+    let name = kind.office_app();
+    Err(AppError::new(format!("MS {name}로 PDF 변환에 실패했습니다."), "no output file"))
 }
 
 #[cfg(target_os = "macos")]

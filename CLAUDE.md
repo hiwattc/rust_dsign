@@ -5,7 +5,7 @@ Tauri v2 + Rust + Vite/TypeScript(vanilla) + pdf.js. 배포 대상은 Windows(�
 구조와 스택은 `../rust_ssh_term`(termtree)을 따른다.
 
 ## 구조
-- `src-tauri/src/convert.rs` 문서 → PDF. Windows: MS Office COM(PowerShell, `ExportAsFixedFormat`) → LibreOffice. macOS: LibreOffice → MS Office(AppleScript).
+- `src-tauri/src/convert.rs` 문서 → PDF. Windows: MS Office COM(`office_win.rs`, Rust에서 IDispatch 직접 호출, `ExportAsFixedFormat`) → LibreOffice. macOS: LibreOffice → MS Office(AppleScript).
   HTML은 Edge/Chrome headless `--print-to-pdf`가 먼저. 복사본에 `<base href=원본 폴더>`와 `@page{size:A4}`를 넣어 상대 경로 이미지와 A4 유지(mht는 그대로).
   원본은 작업 폴더로 복사한 뒤 변환해 잠그거나 고치지 않는다. 변환 결과는 캐시(경로+크기+수정시각)로 재사용.
 - `src-tauri/src/stamp.rs` lopdf로 페이지에 이미지 XObject를 얹는다(원본 내용은 `q … Q`로 감싸 그대로 둠, 벡터 유지).
@@ -18,7 +18,8 @@ Tauri v2 + Rust + Vite/TypeScript(vanilla) + pdf.js. 배포 대상은 Windows(�
 - 에러는 `AppError { user_message, detail }`: 사용자 메시지(한국어)와 로그 상세를 구분.
 - 폐쇄망 배포: CDN·외부 네트워크 리소스 금지. pdf.js cmaps/standard_fonts/wasm은 `scripts/copy-pdfjs-assets.mjs`가 `public/pdfjs`로 복사.
 - UI 색·크기는 `design/tokens.css`(`--ds-*`)에 먼저 추가하고 쓴다.
-- 이미 열려 있는 사용자의 Office 창은 절대 닫지 않는다(변환 스크립트는 문서가 없던 인스턴스만 Quit).
+- 이미 열려 있는 사용자의 Office 창은 절대 닫지 않는다(문서가 없던 인스턴스만 Quit).
+- Windows에서 PowerShell·cmd·VBScript 등 스크립트 실행기를 쓰지 않는다(회사 보안 정책에 막힘).
 
 ## 확인 명령
 - Rust: `cd src-tauri && cargo clippy --all-targets && cargo test --lib`

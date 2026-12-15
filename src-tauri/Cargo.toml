@@ -1,6 +1,6 @@
 [package]
 name = "dsign"
-version = "0.1.1"
+version = "0.1.2"
 description = "Open Word/Excel/PowerPoint/PDF, place a signature, export PDF"
 edition = "2024"
 
@@ -27,6 +27,10 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 flate2 = "1"
 base64 = "0.22"
 sha2 = "0.10"
+
+# MS Office COM automation (late-bound IDispatch) without PowerShell.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant"] }
 
 [profile.dev.package.image]
 opt-level = 3
