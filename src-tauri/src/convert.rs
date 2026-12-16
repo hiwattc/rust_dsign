@@ -133,6 +133,10 @@ pub fn to_pdf(input: &Path, cache_dir: &Path, engine: Engine) -> AppResult<Conve
         std::fs::copy(input, &copy).map_err(|e| {
             AppError::new("파일을 읽을 수 없습니다. 다른 프로그램이 파일을 잠그고 있지 않은지 확인하세요.", e)
         })?;
+        // A mail attachment carries "downloaded from the internet" (Zone.Identifier); Office
+        // would open the copy in Protected View, where it cannot be exported.
+        #[cfg(windows)]
+        let _ = std::fs::remove_file(format!("{}:Zone.Identifier", copy.display()));
         copy
     };
     let produced = work.join("output.pdf");

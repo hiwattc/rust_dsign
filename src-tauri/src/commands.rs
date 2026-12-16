@@ -36,6 +36,24 @@ pub fn app_info() -> AppInfo {
     AppInfo { name: env!("CARGO_PKG_NAME"), version: env!("CARGO_PKG_VERSION"), os: std::env::consts::OS }
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ErrorDetail {
+    message: String,
+    detail: String,
+    version: &'static str,
+    log_file: Option<String>,
+}
+
+/// Technical detail of the last error, for the "자세히" button.
+#[tauri::command]
+pub fn last_error(app: tauri::AppHandle) -> Option<ErrorDetail> {
+    use tauri::Manager;
+    let (message, detail) = crate::error::last_error()?;
+    let log_file = app.path().app_log_dir().ok().map(|d| d.join("dsign.log").display().to_string());
+    Some(ErrorDetail { message, detail, version: env!("CARGO_PKG_VERSION"), log_file })
+}
+
 /// A file passed on the command line (Windows "Open with", file association, drag onto icon).
 #[tauri::command]
 pub fn startup_file() -> Option<String> {

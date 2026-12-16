@@ -1,4 +1,5 @@
 // Modal dialogs, toasts and the busy indicator (the webview has no usable prompt/confirm).
+import { ipc } from "./ipc";
 
 export function h<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -135,7 +136,9 @@ export function toast(
 ): void {
   const host = document.getElementById("toasts") as HTMLElement;
   const el = h("div", { class: `toast ${opts.kind ?? "info"}`, role: "status" }, h("span", { class: "toast-text" }, text));
-  for (const a of opts.actions ?? []) {
+  const actions = [...(opts.actions ?? [])];
+  if (opts.kind === "error") actions.push({ label: "자세히", run: () => void showErrorDetail() });
+  for (const a of actions) {
     const b = h("button", { type: "button", class: "toast-btn" }, a.label);
     b.addEventListener("click", () => {
       a.run();
@@ -149,6 +152,39 @@ export function toast(
   host.append(el);
   const ms = opts.ms ?? (opts.kind === "error" ? 9000 : opts.actions?.length ? 12000 : 4000);
   setTimeout(() => el.remove(), ms);
+}
+
+/** Technical detail of the last backend error, with a copy button (for reporting problems). */
+async function showErrorDetail(): Promise<void> {
+  const d = await ipc.lastError().catch(() => null);
+  if (!d) {
+    toast("자세한 오류 정보가 없습니다.");
+    return;
+  }
+  const report = `dsign ${d.version}\n${d.message}\n\n${d.detail}`;
+  const pre = h("pre", { class: "error-detail" }, report);
+  const body = h(
+    "div",
+    {},
+    pre,
+    h("p", { class: "muted" }, `로그 파일: ${d.logFile ?? "(없음)"}`),
+  );
+  const v = await modal({
+    title: "오류 자세히",
+    body,
+    wide: true,
+    cancelValue: "close",
+    buttons: [
+      { label: "복사", value: "copy", primary: true },
+      { label: "닫기", value: "close" },
+    ],
+  });
+  if (v === "copy") {
+    await navigator.clipboard.writeText(report).then(
+      () => toast("오류 내용을 복사했습니다.", { kind: "success" }),
+      () => toast("복사하지 못했습니다. 내용을 직접 선택해 복사하세요."),
+    );
+  }
 }
 
 // ---- busy -------------------------------------------------------------------------------

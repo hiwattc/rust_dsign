@@ -37,6 +37,7 @@
   --ds-font-ui: 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', 'Malgun Gothic', sans-serif;
   --ds-fs-ui: 13px;
   --ds-fs-small: 12px;
+  --ds-font-mono: Consolas, "D2Coding", Menlo, monospace;
   --ds-fs-caption: 11px;
   --ds-fs-title: 15px;
 

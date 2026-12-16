@@ -19,8 +19,19 @@ impl AppError {
             detail: detail.to_string(),
         };
         tracing::warn!(user_message = %e.user_message, detail = %e.detail, "app error");
+        if let Ok(mut last) = LAST.lock() {
+            *last = Some((e.user_message.clone(), e.detail.clone()));
+        }
         e
     }
+}
+
+/// The most recent error (message, detail): the UI's "자세히" button shows it so a
+/// user on a locked-down PC can copy the technical detail without finding the log.
+static LAST: std::sync::Mutex<Option<(String, String)>> = std::sync::Mutex::new(None);
+
+pub fn last_error() -> Option<(String, String)> {
+    LAST.lock().ok().and_then(|l| l.clone())
 }
 
 /// Only the user message crosses the IPC boundary.

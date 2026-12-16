@@ -19,7 +19,7 @@ use windows::Win32::System::Com::{
     DISPATCH_FLAGS, DISPATCH_METHOD, DISPATCH_PROPERTYGET, DISPATCH_PROPERTYPUT, DISPPARAMS, EXCEPINFO, IDispatch,
 };
 use windows::Win32::System::Ole::DISPID_PROPERTYPUT;
-use windows::Win32::System::Variant::{VARIANT, VARIANT_0, VARIANT_0_0, VARIANT_0_0_0, VT_ERROR};
+use windows::Win32::System::Variant::{VARIANT, VARIANT_0, VARIANT_0_0, VARIANT_0_0_0, VT_BSTR, VT_ERROR};
 use windows::core::{BSTR, GUID, HSTRING, PCWSTR};
 
 use crate::error::{AppError, AppResult};
@@ -206,6 +206,14 @@ impl Obj {
         i32::try_from(&v).map_err(|e| ComError::from_win(e, name))
     }
 
+    fn get_string(&self, name: &str) -> ComResult<String> {
+        let v = self.invoke(name, DISPATCH_PROPERTYGET, Vec::new())?;
+        if v.vt() != VT_BSTR {
+            return Ok(String::new());
+        }
+        Ok(unsafe { v.Anonymous.Anonymous.Anonymous.bstrVal.to_string() })
+    }
+
     fn put(&self, name: &str, value: VARIANT) -> ComResult<()> {
         self.invoke(name, DISPATCH_PROPERTYPUT, vec![value]).map(|_| ())
     }
@@ -241,8 +249,11 @@ fn run(app: App, input: &Path, output: &Path) -> ComResult<()> {
         App::PowerPoint => "Presentations",
     })?;
     let ours = docs.get_i32("Count")? == 0;
+    let version = office.get_string("Version").unwrap_or_default();
+    tracing::info!(app = app.name(), version, ours, input = %input.display(), "office conversion");
 
-    let result = convert(app, &office, &docs, input, output);
+    let result = convert(app, &office, &docs, input, output)
+        .map_err(|e| ComError { hr: e.hr, msg: format!("[{} {version}] {}", app.name(), e.msg) });
 
     if ours && docs.get_i32("Count").unwrap_or(1) == 0 {
         let _ = match app {
@@ -266,9 +277,19 @@ fn convert(app: App, office: &Obj, docs: &Obj, input: &Path, output: &Path) -> C
                 "Open",
                 vec![path_arg(input), false.into(), true.into(), false.into(), NO_PASSWORD.into()],
             )?;
-            let r = doc.call("ExportAsFixedFormat", vec![path_arg(output), 17i32.into()]); // wdExportFormatPDF
+            // ExportAsFixedFormat(OutputFileName, wdExportFormatPDF); some installs (old
+            // add-ins, policies) refuse it while SaveAs2(FileName, wdFormatPDF) still works.
+            let r = doc
+                .call("ExportAsFixedFormat", vec![path_arg(output), 17i32.into()])
+                .map(|_| ())
+                .or_else(|first| {
+                    tracing::warn!(error = %first, "ExportAsFixedFormat failed, trying SaveAs2");
+                    doc.call("SaveAs2", vec![path_arg(output), 17i32.into()])
+                        .map(|_| ())
+                        .map_err(|second| ComError { hr: first.hr, msg: format!("{} / {}", first.msg, second.msg) })
+                });
             let _ = doc.call("Close", vec![0i32.into()]);
-            r.map(|_| ())
+            r
         }
         App::Excel => {
             let _ = office.put("DisplayAlerts", false.into());

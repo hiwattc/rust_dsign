@@ -134,3 +134,6 @@ npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles ns
 ## 데이터 위치
 서명·설정·서명 위치: Windows `%APPDATA%\com.dsign.app`, macOS `~/Library/Application Support/com.dsign.app`
 (`signatures/`, `settings.json`, `presets.json`, `recent.json`). 변환 캐시는 OS 캐시 폴더, 7일 지나면 지움.
+
+로그: Windows `%LOCALAPPDATA%\com.dsign.app\logs\dsign.log`, macOS `~/Library/Logs/com.dsign.app/dsign.log`.
+오류 알림의 `자세히` 버튼으로 Office가 돌려준 오류 코드·설명을 보고 복사할 수 있습니다.

@@ -33,7 +33,15 @@ export interface EngineInfo {
   officeHint: string;
 }
 
+export interface ErrorDetail {
+  message: string;
+  detail: string;
+  version: string;
+  logFile: string | null;
+}
+
 export const ipc = {
+  lastError: () => invoke<ErrorDetail | null>("last_error"),
   startupFile: () => invoke<string | null>("startup_file"),
   openDocument: (path: string, engine: Engine) => invoke<OpenedDoc>("open_document", { path, engine }),
   readPdf: (path: string) => invoke<ArrayBuffer>("read_pdf", { path }),

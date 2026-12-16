@@ -18,19 +18,36 @@ use std::time::Duration;
 
 use tauri::Manager;
 
-fn init_logging() {
+/// Log to stdout and to `<app log dir>/dsign.log` (the installed Windows app has no
+/// console). The previous file is kept as `dsign.old.log` once it passes 2 MB.
+fn init_logging(log_dir: Option<&std::path::Path>) {
+    use std::sync::Mutex;
     use tracing_subscriber::EnvFilter;
+    use tracing_subscriber::fmt::writer::MakeWriterExt;
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
-    let _ = tracing_subscriber::fmt().with_env_filter(filter).try_init();
+    let file = log_dir.and_then(|dir| {
+        std::fs::create_dir_all(dir).ok()?;
+        let path = dir.join("dsign.log");
+        if std::fs::metadata(&path).map(|m| m.len() > 2 * 1024 * 1024).unwrap_or(false) {
+            let _ = std::fs::rename(&path, dir.join("dsign.old.log"));
+        }
+        std::fs::OpenOptions::new().create(true).append(true).open(path).ok()
+    });
+    let builder = tracing_subscriber::fmt().with_env_filter(filter).with_ansi(false);
+    let _ = match file {
+        Some(f) => builder.with_writer(std::io::stdout.and(Mutex::new(f))).try_init(),
+        None => builder.try_init(),
+    };
+    tracing::info!(version = env!("CARGO_PKG_VERSION"), os = std::env::consts::OS, "dsign started");
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    init_logging();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
+            init_logging(app.path().app_log_dir().ok().as_deref());
             let data_dir = app.path().app_data_dir()?;
             let cache_dir = app.path().app_cache_dir()?;
             std::fs::create_dir_all(&data_dir)?;
@@ -47,6 +64,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
+            commands::last_error,
             commands::startup_file,
             commands::open_document,
             commands::read_pdf,

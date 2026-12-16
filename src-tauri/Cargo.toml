@@ -1,6 +1,6 @@
 [package]
 name = "dsign"
-version = "0.1.2"
+version = "0.1.3"
 description = "Open Word/Excel/PowerPoint/PDF, place a signature, export PDF"
 edition = "2024"
 

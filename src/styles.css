@@ -226,3 +226,8 @@ textarea.input { height: auto; padding: 6px 8px; resize: vertical; line-height: 
 .toast-btn { border: 1px solid rgba(255, 255, 255, 0.5); background: transparent; color: #fff; border-radius: 4px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
 .toast-btn:hover { background: rgba(255, 255, 255, 0.12); }
 .toast-x { border: 0; background: transparent; color: rgba(255, 255, 255, 0.7); cursor: pointer; font-size: 16px; }
+.error-detail {
+  margin: 0 0 8px; padding: 10px; max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-all;
+  font-family: var(--ds-font-mono); font-size: var(--ds-fs-small); user-select: text; -webkit-user-select: text;
+  background: var(--ds-bg-subtle); border: 1px solid var(--ds-border); border-radius: var(--ds-radius);
+}
